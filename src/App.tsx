@@ -1,121 +1,60 @@
 import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import MainMenu from './components/MainMenu'
+import type { Role } from './types/game'
 
-function App() {
-  const [count, setCount] = useState(0)
+type EntryScreen = { kind: 'menu' } | { kind: 'lobby'; role: Role }
+
+interface PlaceholderLobbyProps {
+  role: Role
+  onBack: () => void
+}
+
+function PlaceholderLobby({ role, onBack }: PlaceholderLobbyProps) {
+  const isHost = role === 'host'
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
+    <div className="flex min-h-svh items-center justify-center bg-base px-4 py-10 font-display text-ink">
+      <main className="w-full max-w-md rounded-3xl border border-line bg-surface p-6 text-center shadow-xl sm:p-8">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">
+          {isHost ? 'Host lobby' : 'Player lobby'}
+        </p>
+        <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink">
+          {isHost ? 'Host Game' : 'Join Game'}
+        </h1>
+        <p className="mt-3 text-sm text-muted">
+          {isHost
+            ? 'Room code generation, live presence, and player kick controls arrive in the next feature.'
+            : 'Room code entry, display name, and live roster join arrive in the next feature.'}
+        </p>
         <button
           type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
+          onClick={onBack}
+          className="mt-6 min-h-11 rounded-2xl border border-line bg-accent px-5 py-2.5 text-sm font-bold text-ink transition hover:bg-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line"
         >
-          Count is {count}
+          Back to Menu
         </button>
-      </section>
+      </main>
+    </div>
+  )
+}
 
-      <div className="ticks"></div>
+function App() {
+  const [screen, setScreen] = useState<EntryScreen>({ kind: 'menu' })
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+  if (screen.kind === 'menu') {
+    return (
+      <MainMenu
+        onHostGame={() => setScreen({ kind: 'lobby', role: 'host' })}
+        onJoinGame={() => setScreen({ kind: 'lobby', role: 'player' })}
+      />
+    )
+  }
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+  return (
+    <PlaceholderLobby
+      role={screen.role}
+      onBack={() => setScreen({ kind: 'menu' })}
+    />
   )
 }
 

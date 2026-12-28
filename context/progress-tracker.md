@@ -5,30 +5,33 @@ change.
 
 ## Current Phase
 
-- Not started (spec scaffolding only)
+- Feature 01 — Main Menu & Foundation (complete)
 
 ## Current Goal
 
-- Finalize the starter context files and `src/types/game.ts` contracts before building Feature 01 (Main Menu).
+- Feature 02 — Lobby & Ably Room/Presence (`src/components/Lobby.tsx`, `useAblyRoom`, `usePresence`, room-code generation, roster, and host kick controls).
 
 ## Completed
 
-- None yet.
+- Feature 01 — Main Menu & Foundation:
+  - `src/types/game.ts`: canonical interfaces/unions (`GamePhase`, `Role`, `Player`, `Submission`, `AnswerCluster`, `TieBreakerState`, `GameState`, `SessionSnapshot`) plus discriminated `ClientEvent` / `HostEvent` unions and unknown-input type guards (`isGameState`, `isClientEvent`, `isHostEvent`, `isSessionSnapshot`, etc.).
+  - `src/index.css`: shoreline/pondside CSS custom property tokens, `[data-theme="tiebreaker"]` semantic overrides, and Tailwind v4 `@theme inline` token utilities (no `tailwind.config.js`).
+  - `src/components/MainMenu.tsx`: responsive shoreline/pondside hero with decorative lily pads, Host Game / Join Game / How to Play actions, and accessible How to Play modal covering Flock majority, Goose penalty, and all-player tie-breaker color shift.
+  - `src/App.tsx`: minimal shell switching between `MAIN_MENU` and Host/Player lobby placeholders with Back to Menu.
+  - `tsconfig.app.json`: explicit `"strict": true`.
+  - Verified `npm run build` (TypeScript 6 strict + Vite 8) and `npm run lint` pass cleanly.
 
 ## In Progress
 
-- None yet.
+- None.
 
 ## Next Up
 
-- Feature 01 — Main Menu (`src/components/MainMenu.tsx`) with shoreline/pondside theme, Host Game / Join Game / How to Play entry points, and clean `npm run build` verification.
+- Feature 02 — Lobby and Ably room/presence integration (6-character code generation, unified Host/Player `Lobby`, join form, roster, reconnect metadata, host kick controls; keep Ably listeners isolated in `src/hooks/`).
 
 ## Open Questions
 
-- **Ably Auth for Demo Deployment:** Use a restricted client key in Vite env vars for initial testing, or add a free serverless token endpoint (e.g., Vercel/Netlify function) before public sharing?
-- **Tie-Breaker Mechanics:** In the 1st–2nd place tie-breaker round, do all players still earn +1 for the largest cluster (or sudden-death elimination/win on a single round), and can a player holding the Goose still win or trigger the tie-breaker?
-- **Multi-Way Ties:** How should 3+ way ties at the top of the leaderboard or ties on the Goose penalty be handled?
-- **Host Refresh Recovery:** Should the Host persist light room snapshots in `sessionStorage` to recover from accidental reloads, or keep strict in-memory authority for the first playable demo?
+- N/A
 
 ## Architecture Decisions
 
@@ -37,7 +40,12 @@ change.
 - **Isolated Transport & Pure State:** Keep Ably channel/presence bindings inside hooks/services and drive clustering, scoring, and phase transitions through pure TypeScript logic.
 - **Tied Majority & Tie-Breaker Theme:** Tied largest clusters both award points, and a 1st–2nd place tie at game end enters an all-player tie-breaker with a full-screen color shift.
 
+- **Tie-breaker scoring:** Sudden-death round(s) with no `+1` points awarded; all players participate under the shifted tie-breaker theme, and the first contender in the largest cluster wins immediately. If contenders tie again or none match the largest cluster, run another tie-breaker question.
+- **Goose & tie-breakers:** Players holding the Goose may enter and play in a tie-breaker to keep the social pressure alive, but they cannot claim victory while holding the Goose.
+- **3+ way & Goose ties:** All players tied for the highest score at or past the target score enter the tie-breaker. The Goose is only assigned when there is a single unambiguous odd-one-out / minority answer—no one receives the Goose on a tie.
+
 ## Session Notes
 
-- Starter repo is currently blank/unbuilt (specs only; no application code or vertical slices implemented yet).
-- Next session should start with Feature 01 only after confirming `src/types/game.ts` and checking that `npm run build` passes cleanly.
+- Feature 01 is complete; `npm run build` and `npm run lint` pass with zero errors.
+- Feature 01 UI synced to the updated shoreline palette tokens (`--bg-header`, `--bg-bar`, `--bg-highlight`, `--accent-gold`) with no hardcoded colors in components.
+- Before Feature 02, preserve the boundary validators in `src/types/game.ts` for Ably payloads and `SessionSnapshot` storage restores, and keep all colors on CSS custom property tokens.

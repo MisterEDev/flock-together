@@ -8,16 +8,20 @@ Playful shoreline/pondside party-game aesthetic designed for both shared-screen 
 
 All components must reference these CSS custom properties (defined in `src/index.css`) rather than hardcoded hex values.
 
-| Role            | CSS Variable       | Value     |
-| --------------- | ------------------ | --------- |
-| Page background | `--bg-base`        | `#eef7f4` |
-| Surface         | `--bg-surface`     | `#ffffff` |
-| Primary text    | `--text-primary`   | `#132a2e` |
-| Muted text      | `--text-muted`     | `#4f6d73` |
-| Primary accent  | `--accent-primary` | `#0f766e` |
-| Border          | `--border-default` | `#b8d8d2` |
-| Error           | `--state-error`    | `#dc2626` |
-| Success         | `--state-success`  | `#16a34a` |
+| Role                | CSS Variable       | Value     |
+| ------------------- | ------------------ | --------- |
+| Page background     | `--bg-base`        | `#cdeeff` |
+| Surface (cards)     | `--bg-surface`     | `#ffffff` |
+| Pond / Header green | `--bg-header`      | `#6ea87d` |
+| Dark pine bar       | `--bg-bar`         | `#1f4232` |
+| Highlight card      | `--bg-highlight`   | `#c3ecd0` |
+| Primary text        | `--text-primary`   | `#152e23` |
+| Muted text          | `--text-muted`     | `#456958` |
+| Primary accent (sand) | `--accent-primary` | `#ffd782` |
+| Accent hover / gold | `--accent-gold`    | `#eab308` |
+| Border              | `--border-default` | `#1f4232` |
+| Error               | `--state-error`    | `#dc2626` |
+| Success             | `--state-success`  | `#16a34a` |
 
 Tie-breaker override (`[data-theme="tiebreaker"]`):
 - `--bg-base`: `#1b0b12`
