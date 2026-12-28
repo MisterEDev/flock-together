@@ -112,6 +112,7 @@ export function Lobby({ view, onExit, onStartGame }: LobbyProps) {
     inviteRoomCode,
     joinRoom,
     leaveRoom,
+    advancePhase,
     sendHostEvent,
     subscribeHostEvents,
   } = useGame()
@@ -367,15 +368,7 @@ export function Lobby({ view, onExit, onStartGame }: LobbyProps) {
     setStartError(null)
 
     try {
-      await sendHostEvent({
-        type: 'PHASE_CHANGE',
-        payload: {
-          phase: 'QUESTION',
-          roundNumber: 1,
-          prompt: '',
-          timeRemaining: 0,
-        },
-      })
+      await advancePhase('QUESTION')
       onStartGame?.()
     } catch {
       setStartError(

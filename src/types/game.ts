@@ -93,6 +93,7 @@ export type ClientEvent =
 
 export interface StateSyncPayload {
   state: GameState
+  submittedPlayerIds: string[]
 }
 
 export interface PhaseChangePayload {
@@ -100,6 +101,7 @@ export interface PhaseChangePayload {
   roundNumber: number
   prompt: string
   timeRemaining: number
+  submittedPlayerIds: string[]
 }
 
 export interface ClustersUpdatedPayload {
@@ -269,13 +271,16 @@ export function isHostEvent(value: unknown): value is HostEvent {
 
   switch (type) {
     case 'STATE_SYNC':
-      return isGameState(payload.state)
+      return (
+        isGameState(payload.state) && isStringArray(payload.submittedPlayerIds)
+      )
     case 'PHASE_CHANGE':
       return (
         isGamePhase(payload.phase) &&
         isNumber(payload.roundNumber) &&
         isString(payload.prompt) &&
-        isNumber(payload.timeRemaining)
+        isNumber(payload.timeRemaining) &&
+        isStringArray(payload.submittedPlayerIds)
       )
     case 'CLUSTERS_UPDATED':
       return (

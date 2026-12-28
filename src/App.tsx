@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
+import HostRoundView from './components/host/HostRoundView'
 import Lobby from './components/Lobby'
 import MainMenu from './components/MainMenu'
+import PlayerSubmitView from './components/player/PlayerSubmitView'
 import { useGame } from './context/useGame'
 import type { GamePhase, Role } from './types/game'
 
@@ -17,6 +19,21 @@ function PhasePlaceholder({
   roomCode,
   onExit,
 }: PhasePlaceholderProps) {
+  const heading =
+    phase === 'HOST_REVIEW'
+      ? 'Submissions locked'
+      : phase === 'SCORES'
+        ? 'Scores'
+        : phase === 'TIE_BREAKER'
+          ? 'Tie-breaker'
+          : phase === 'GAME_OVER'
+            ? 'Game over'
+            : phase
+  const detail =
+    phase === 'HOST_REVIEW'
+      ? 'The host is reviewing the flock\u2019s answers. Cluster review and scoring arrive in the next feature.'
+      : 'This phase is ready for the next feature.'
+
   return (
     <div
       data-phase={phase}
@@ -27,12 +44,9 @@ function PhasePlaceholder({
           {roomCode ? `Room ${roomCode}` : 'Flock Together'}
         </p>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink">
-          {phase === 'QUESTION' ? 'Question time' : phase}
+          {heading}
         </h1>
-        <p className="mt-3 text-sm text-muted">
-          The lobby is ready. Question prompts and answer submission arrive in
-          the next feature.
-        </p>
+        <p className="mt-3 text-sm text-muted">{detail}</p>
         <button
           type="button"
           onClick={onExit}
@@ -50,9 +64,9 @@ function App() {
     role,
     roomCode,
     inviteRoomCode,
+    phase,
     createRoom,
     leaveRoom,
-    subscribeHostEvents,
   } = useGame()
 
   const [screen, setScreen] = useState<AppScreen>(() => {
@@ -60,21 +74,9 @@ function App() {
     if (inviteRoomCode) return { kind: 'lobby', view: 'player' }
     return { kind: 'menu' }
   })
-  const [phase, setPhase] = useState<GamePhase>('LOBBY')
-
-  useEffect(() => {
-    if (role !== 'player') return
-
-    return subscribeHostEvents((event) => {
-      if (event.type === 'PHASE_CHANGE') {
-        setPhase(event.payload.phase)
-      }
-    })
-  }, [role, subscribeHostEvents])
 
   const handleExitToMenu = useCallback(() => {
     leaveRoom()
-    setPhase('LOBBY')
     setScreen({ kind: 'menu' })
   }, [leaveRoom])
 
@@ -82,12 +84,10 @@ function App() {
     const result = createRoom()
     if (!result.ok) return
 
-    setPhase('LOBBY')
     setScreen({ kind: 'lobby', view: 'host' })
   }
 
   function handleJoinGame() {
-    setPhase('LOBBY')
     setScreen({ kind: 'lobby', view: 'player' })
   }
 
@@ -95,6 +95,14 @@ function App() {
     return (
       <MainMenu onHostGame={handleHostGame} onJoinGame={handleJoinGame} />
     )
+  }
+
+  if (phase === 'QUESTION' || phase === 'SUBMISSION') {
+    if (role === 'host') {
+      return <HostRoundView onExit={handleExitToMenu} />
+    }
+
+    return <PlayerSubmitView onExit={handleExitToMenu} />
   }
 
   if (phase !== 'LOBBY') {
@@ -111,7 +119,6 @@ function App() {
     <Lobby
       view={screen.view}
       onExit={handleExitToMenu}
-      onStartGame={() => setPhase('QUESTION')}
     />
   )
 }

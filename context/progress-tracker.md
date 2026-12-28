@@ -5,11 +5,11 @@ change.
 
 ## Current Phase
 
-- Feature 02b — Unified Lobby UI & Roster Controls (complete)
+- Feature 03 — Question & Submission Loop (complete)
 
 ## Current Goal
 
-- Next: Feature 03 — Question prompt and hidden answer submission flow on top of the Feature 02a transport and Feature 02b lobby foundation.
+- Next: Feature 04 — Host answer clustering, manual merge/split review, and `HOST_REVIEW` screen.
 
 ## Completed
 
@@ -36,6 +36,16 @@ change.
   - `src/components/Lobby.tsx`: unified `view: 'host' | 'player'` lobby consuming only `useGame()` (no raw Ably access); Host room-code card with quick-join link copy, live deduplicated roster grid, kick confirmation + `PLAYER_KICKED` handling, minimum 2-player start guard, and `PHASE_CHANGE` to `QUESTION`; Player join form with room-code/name validation and `inviteRoomCode` prefill, duplicate-name rejection, reconnect status indicator, presence roster, kicked notice, and mobile-first waiting state.
   - `src/App.tsx`: `MAIN_MENU` → `LOBBY` routing for Host/Player views, restoring sessions from context, listening for Host `PHASE_CHANGE`, and rendering the `QUESTION` placeholder after start.
   - Verified `npm run build` and `npm run lint` pass cleanly; all colors use CSS custom property tokens, host controls gated by `role === 'host'`, and components consume `GameContext` only.
+- Feature 03 — Question & Submission Loop:
+  - `src/data/prompts.ts`: 40-prompt hardcoded starter bank with `drawUnusedPrompt` random selection that tracks used prompts per Host session to avoid repeats.
+  - `src/utils/answers.ts` + `src/utils/gameRound.ts`: pure answer validation/sanitization (`rawAnswer` trimmed, `normalizedAnswer` trim + lowercase, 80-char cap, empty rejection) and pure round state helpers (`createInitialGameState`, `addSubmission`, `buildPlayersFromRoster`, `beginRound`, `transitionPhase`, `tickRoundTimer`, `getSubmittedPlayerIds`, `toPublicGameState`).
+  - `src/types/game.ts` + `src/context/useGame.ts`: explicitly synced `PHASE_CHANGE` / `STATE_SYNC` payloads with `submittedPlayerIds`; extended context with `phase`, `roundNumber`, `prompt`, `timeRemaining`, `submittedPlayerIds`, Host-only `submissions`, `advancePhase`, and `submitAnswer`.
+  - `src/context/GameContext.tsx`: Host-authoritative round state and 60-second timer, `QUESTION` → `SUBMISSION` auto-reveal transition, timer-expiry / early-close / all-connected-locked-in transitions to `HOST_REVIEW`, duplicate-submission rejection, prompt draw on round start, Host `REQUEST_SYNC` → sanitized `STATE_SYNC` recovery, and privacy-safe broadcasts that strip `submissions`/`clusters` and only expose lock-in player IDs.
+  - `src/components/shared/TimerBadge.tsx`: reusable monospace countdown display + progress bar with default/inverse tones using pond CSS tokens.
+  - `src/components/host/HostRoundView.tsx`: shared-screen prompt card, round header, timer, live locked-in counter and player chips (no answer text), and manual `Close Submissions Early` control.
+  - `src/components/player/PlayerSubmitView.tsx`: mobile-first prompt + timer + single-line answer form with char counter, inline empty/error validation, and full-bleed "Locked In" waiting state that persists across refresh via Host sync.
+  - `src/components/Lobby.tsx` + `src/App.tsx`: start-game now routes through `advancePhase('QUESTION')`; `QUESTION`/`SUBMISSION` route to Host/Player round views and other post-lobby phases retain a phase placeholder.
+  - Verified `npm run build` and `npm run lint` pass with zero errors/warnings.
 
 ## In Progress
 
@@ -43,7 +53,7 @@ change.
 
 ## Next Up
 
-- Feature 03 — Question prompt and hidden answer submission flow (spec not yet written).
+- Feature 04 — Host review clustering and manual merge/split override UI.
 
 ## Open Questions
 
@@ -62,6 +72,7 @@ change.
 
 ## Session Notes
 
-- Features 02a and 02b are complete; `npm run build` and `npm run lint` pass with zero errors/warnings.
+- Features 02a, 02b, and 03 are complete; `npm run build` and `npm run lint` pass with zero errors/warnings.
 - Local dev and Vercel both obtain Ably tokens through `/api/ably-token`; configure `ABLY_API_KEY` server-side only (see `.env.example`). The Vite middleware also accepts existing `VITE_ABLY_*` aliases locally, but they are never referenced by client code.
-- Before Feature 03, preserve the boundary validators in `src/types/game.ts` for Ably payloads and `SessionSnapshot` storage restores, keep all raw Ably access inside `src/hooks/`, and keep all colors on CSS custom property tokens. The optional lobby quick-join QR code was intentionally deferred; the shareable quick-join link is implemented.
+- Privacy boundary for Feature 04: Host `GameState.submissions` remains authoritative in memory only; all Host broadcasts currently pass through `toPublicGameState` (strips `submissions`/`clusters`) and expose only `submittedPlayerIds` until `HOST_REVIEW` answer reveal is explicitly implemented.
+- Preserve the boundary validators in `src/types/game.ts` for Ably payloads and `SessionSnapshot` storage restores, keep all raw Ably access inside `src/hooks/` and `GameContext`, and keep all colors on CSS custom property tokens. The optional lobby quick-join QR code was intentionally deferred; the shareable quick-join link is implemented.
