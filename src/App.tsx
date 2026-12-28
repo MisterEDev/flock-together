@@ -1,34 +1,41 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import Lobby from './components/Lobby'
 import MainMenu from './components/MainMenu'
-import type { Role } from './types/game'
+import { useGame } from './context/useGame'
+import type { GamePhase, Role } from './types/game'
 
-type EntryScreen = { kind: 'menu' } | { kind: 'lobby'; role: Role }
+type AppScreen = { kind: 'menu' } | { kind: 'lobby'; view: Role }
 
-interface PlaceholderLobbyProps {
-  role: Role
-  onBack: () => void
+interface PhasePlaceholderProps {
+  phase: GamePhase
+  roomCode: string | null
+  onExit: () => void
 }
 
-function PlaceholderLobby({ role, onBack }: PlaceholderLobbyProps) {
-  const isHost = role === 'host'
-
+function PhasePlaceholder({
+  phase,
+  roomCode,
+  onExit,
+}: PhasePlaceholderProps) {
   return (
-    <div className="flex min-h-svh items-center justify-center bg-base px-4 py-10 font-display text-ink">
+    <div
+      data-phase={phase}
+      className="flex min-h-svh items-center justify-center bg-base px-4 py-10 font-display text-ink"
+    >
       <main className="w-full max-w-md rounded-3xl border border-line bg-surface p-6 text-center shadow-xl sm:p-8">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">
-          {isHost ? 'Host lobby' : 'Player lobby'}
+          {roomCode ? `Room ${roomCode}` : 'Flock Together'}
         </p>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink">
-          {isHost ? 'Host Game' : 'Join Game'}
+          {phase === 'QUESTION' ? 'Question time' : phase}
         </h1>
         <p className="mt-3 text-sm text-muted">
-          {isHost
-            ? 'Room code generation, live presence, and player kick controls arrive in the next feature.'
-            : 'Room code entry, display name, and live roster join arrive in the next feature.'}
+          The lobby is ready. Question prompts and answer submission arrive in
+          the next feature.
         </p>
         <button
           type="button"
-          onClick={onBack}
+          onClick={onExit}
           className="mt-6 min-h-11 rounded-2xl border border-line bg-accent px-5 py-2.5 text-sm font-bold text-ink transition hover:bg-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line"
         >
           Back to Menu
@@ -39,21 +46,72 @@ function PlaceholderLobby({ role, onBack }: PlaceholderLobbyProps) {
 }
 
 function App() {
-  const [screen, setScreen] = useState<EntryScreen>({ kind: 'menu' })
+  const {
+    role,
+    roomCode,
+    inviteRoomCode,
+    createRoom,
+    leaveRoom,
+    subscribeHostEvents,
+  } = useGame()
+
+  const [screen, setScreen] = useState<AppScreen>(() => {
+    if (role && roomCode) return { kind: 'lobby', view: role }
+    if (inviteRoomCode) return { kind: 'lobby', view: 'player' }
+    return { kind: 'menu' }
+  })
+  const [phase, setPhase] = useState<GamePhase>('LOBBY')
+
+  useEffect(() => {
+    if (role !== 'player') return
+
+    return subscribeHostEvents((event) => {
+      if (event.type === 'PHASE_CHANGE') {
+        setPhase(event.payload.phase)
+      }
+    })
+  }, [role, subscribeHostEvents])
+
+  const handleExitToMenu = useCallback(() => {
+    leaveRoom()
+    setPhase('LOBBY')
+    setScreen({ kind: 'menu' })
+  }, [leaveRoom])
+
+  function handleHostGame() {
+    const result = createRoom()
+    if (!result.ok) return
+
+    setPhase('LOBBY')
+    setScreen({ kind: 'lobby', view: 'host' })
+  }
+
+  function handleJoinGame() {
+    setPhase('LOBBY')
+    setScreen({ kind: 'lobby', view: 'player' })
+  }
 
   if (screen.kind === 'menu') {
     return (
-      <MainMenu
-        onHostGame={() => setScreen({ kind: 'lobby', role: 'host' })}
-        onJoinGame={() => setScreen({ kind: 'lobby', role: 'player' })}
+      <MainMenu onHostGame={handleHostGame} onJoinGame={handleJoinGame} />
+    )
+  }
+
+  if (phase !== 'LOBBY') {
+    return (
+      <PhasePlaceholder
+        phase={phase}
+        roomCode={roomCode}
+        onExit={handleExitToMenu}
       />
     )
   }
 
   return (
-    <PlaceholderLobby
-      role={screen.role}
-      onBack={() => setScreen({ kind: 'menu' })}
+    <Lobby
+      view={screen.view}
+      onExit={handleExitToMenu}
+      onStartGame={() => setPhase('QUESTION')}
     />
   )
 }

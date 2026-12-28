@@ -10,8 +10,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@ably/pubsub-device": "^3.4.1",
+    "@ably/pubsub-server": "^3.4.1",
     "@tailwindcss/vite": "^4.3.3",
-    "ably": "^2.29.0",
     "autoprefixer": "^10.6.1",
     "canvas-confetti": "^1.9.4",
     "fast-levenshtein": "^3.0.0",

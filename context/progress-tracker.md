@@ -5,11 +5,11 @@ change.
 
 ## Current Phase
 
-- Feature 01 — Main Menu & Foundation (complete)
+- Feature 02b — Unified Lobby UI & Roster Controls (complete)
 
 ## Current Goal
 
-- Feature 02 — Lobby & Ably Room/Presence (`src/components/Lobby.tsx`, `useAblyRoom`, `usePresence`, room-code generation, roster, and host kick controls).
+- Next: Feature 03 — Question prompt and hidden answer submission flow on top of the Feature 02a transport and Feature 02b lobby foundation.
 
 ## Completed
 
@@ -20,6 +20,22 @@ change.
   - `src/App.tsx`: minimal shell switching between `MAIN_MENU` and Host/Player lobby placeholders with Back to Menu.
   - `tsconfig.app.json`: explicit `"strict": true`.
   - Verified `npm run build` (TypeScript 6 strict + Vite 8) and `npm run lint` pass cleanly.
+- Feature 02a — Ably Transport, Room Codes & Presence:
+  - `src/utils/roomCode.ts`: 6-digit room code generation (preserving leading zeroes), normalization/validation, quick-join query/path parsing (`?room=`, `?code=`, `/join/<code>`), and shareable URL builder.
+  - `api/ably-token.ts` + `vite.config.ts`: server-side `/api/ably-token` handler (Vercel or local Vite dev middleware) using `@ably/pubsub-server` to issue short-lived tokens scoped to `publish`/`subscribe`/`presence` on the exact `room-<code>` channel (plus legacy `room-*`) from server-only `ABLY_API_KEY`; root key never bundled into client code.
+  - `src/hooks/useAblyRoom.ts`: isolated `@ably/pubsub-device` transport adapter for `room-<code>` with connection-status mapping, validated directional `ClientEvent` / `HostEvent` dispatch, Host-only send guard, echo suppression, and Strict Mode-safe cleanup.
+  - `src/hooks/usePresence.ts`: presence `enter`/`leave` binding, validated presence member payloads, existing-member reconciliation, and Strict Mode-safe listener/client cleanup.
+  - `src/context/GameContext.tsx` + `src/context/useGame.ts`: `GameProvider`/`useGame` holding `role`, `roomCode`, `playerId`, `playerName`, `connectionStatus`, presence roster, URL invite code, create/join/leave room actions, and validated `sessionStorage`/`localStorage` reconnect snapshots; `src/main.tsx` wrapped with `GameProvider`.
+  - `.env.example`: documented server-side `ABLY_API_KEY` reference without secrets.
+  - Verified `npm run build` (TypeScript 6 strict + Vite 8) and `npm run lint` pass cleanly with no `any` leaks in hooks/context; smoke-tested `/api/ably-token` plus two-client connect, presence roster, directional publish/receive, and refresh with persisted `playerId`/`name`.
+  - Tab-scoped `localStorage` fallback snapshots so a separately opened tab starts fresh instead of inheriting another tab's session.
+- Feature 02b — Unified Lobby UI & Roster Controls:
+  - `src/components/shared/PlayerChip.tsx`: reusable roster chip with host/you badges and role-gated kick action.
+  - `src/components/shared/ConfirmDialog.tsx`: accessible modal confirmation with Escape/backdrop dismissal, busy state, and inline error presentation.
+  - `src/components/shared/RoomCodeBadge.tsx`: monospace room-code display with copyable state and feedback.
+  - `src/components/Lobby.tsx`: unified `view: 'host' | 'player'` lobby consuming only `useGame()` (no raw Ably access); Host room-code card with quick-join link copy, live deduplicated roster grid, kick confirmation + `PLAYER_KICKED` handling, minimum 2-player start guard, and `PHASE_CHANGE` to `QUESTION`; Player join form with room-code/name validation and `inviteRoomCode` prefill, duplicate-name rejection, reconnect status indicator, presence roster, kicked notice, and mobile-first waiting state.
+  - `src/App.tsx`: `MAIN_MENU` → `LOBBY` routing for Host/Player views, restoring sessions from context, listening for Host `PHASE_CHANGE`, and rendering the `QUESTION` placeholder after start.
+  - Verified `npm run build` and `npm run lint` pass cleanly; all colors use CSS custom property tokens, host controls gated by `role === 'host'`, and components consume `GameContext` only.
 
 ## In Progress
 
@@ -27,7 +43,7 @@ change.
 
 ## Next Up
 
-- Feature 02 — Lobby and Ably room/presence integration (6-character code generation, unified Host/Player `Lobby`, join form, roster, reconnect metadata, host kick controls; keep Ably listeners isolated in `src/hooks/`).
+- Feature 03 — Question prompt and hidden answer submission flow (spec not yet written).
 
 ## Open Questions
 
@@ -35,7 +51,7 @@ change.
 
 ## Architecture Decisions
 
-- **Ably on the $0 Free Tier:** Kept Ably (`ably` / `ably/react`) because its free tier covers up to 6M messages/month and 500 MAUs without requiring a backend server or risking free-database pause behavior.
+- **Ably on the $0 Free Tier:** Kept Ably because its free tier covers up to 6M messages/month and 500 MAUs without requiring a backend server or risking free-database pause behavior. Browser clients use `@ably/pubsub-device` and server token issuance uses `@ably/pubsub-server` (required for MAU-priced accounts; the legacy `ably` v2 package is rejected with error 40168).
 - **Static SPA + Host Authority:** Kept the client-only Host-authoritative architecture on Vite 8 + React 19 + TypeScript 6 + Tailwind CSS v4 (`@tailwindcss/vite`) to preserve the $0 hosting budget and avoid cold-start delays.
 - **Isolated Transport & Pure State:** Keep Ably channel/presence bindings inside hooks/services and drive clustering, scoring, and phase transitions through pure TypeScript logic.
 - **Tied Majority & Tie-Breaker Theme:** Tied largest clusters both award points, and a 1st–2nd place tie at game end enters an all-player tie-breaker with a full-screen color shift.
@@ -46,6 +62,6 @@ change.
 
 ## Session Notes
 
-- Feature 01 is complete; `npm run build` and `npm run lint` pass with zero errors.
-- Feature 01 UI synced to the updated shoreline palette tokens (`--bg-header`, `--bg-bar`, `--bg-highlight`, `--accent-gold`) with no hardcoded colors in components.
-- Before Feature 02, preserve the boundary validators in `src/types/game.ts` for Ably payloads and `SessionSnapshot` storage restores, and keep all colors on CSS custom property tokens.
+- Features 02a and 02b are complete; `npm run build` and `npm run lint` pass with zero errors/warnings.
+- Local dev and Vercel both obtain Ably tokens through `/api/ably-token`; configure `ABLY_API_KEY` server-side only (see `.env.example`). The Vite middleware also accepts existing `VITE_ABLY_*` aliases locally, but they are never referenced by client code.
+- Before Feature 03, preserve the boundary validators in `src/types/game.ts` for Ably payloads and `SessionSnapshot` storage restores, keep all raw Ably access inside `src/hooks/`, and keep all colors on CSS custom property tokens. The optional lobby quick-join QR code was intentionally deferred; the shareable quick-join link is implemented.
